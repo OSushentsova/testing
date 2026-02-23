@@ -2,7 +2,17 @@ package ru.courses;
 
 import java.util.*;
 
+import lombok.*;
+import org.apache.http.client.methods.*;
+import org.apache.http.impl.client.*;
+import org.apache.http.*;
+import org.apache.http.util.EntityUtils;
+
+@ToString
+@EqualsAndHashCode
 public class Student {
+
+    @Getter @Setter
     private String name;
     private List<Integer> grades = new ArrayList<>();
 
@@ -10,53 +20,31 @@ public class Student {
         this.name = name;
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getName() {
-        return name;
-    }
-
     public List<Integer> getGrades() {
-        return Collections.unmodifiableList(grades);
+        return new ArrayList<>(grades);
     }
 
+    @SneakyThrows
     public void addGrade(int grade) {
-        if (grade < 2 || grade > 5) {
+        CloseableHttpClient httpClient = HttpClients.createDefault();
+        HttpGet request = new HttpGet("http://localhost:5352/checkGrade?grade=" + grade);
+        CloseableHttpResponse httpResponse = httpClient.execute(request);
+        HttpEntity entity = httpResponse.getEntity();
+
+        if (!Boolean.parseBoolean(EntityUtils.toString(entity))) {
             throw new IllegalArgumentException(grade + " is wrong grade");
         }
+
         grades.add(grade);
     }
 
-    @Override
-    public int hashCode() {
-        int hash = 7;
-        hash = 13 * hash + Objects.hashCode(this.name);
-        hash = 13 * hash + Objects.hashCode(this.grades);
-        return hash;
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if (obj == null) {
-            return false;
-        }
-        if (getClass() != obj.getClass()) {
-            return false;
-        }
-        final Student other = (Student) obj;
-        if (!Objects.equals(this.name, other.name)) {
-            return false;
-        }
-        return Objects.equals(this.grades, other.grades);
-    }
-
-    @Override
-    public String toString() {
-        return "ru.courses.Student{" + "name=" + name + ", marks=" + grades + '}';
+    @SneakyThrows
+    public int raiting() {
+        CloseableHttpClient httpClient = HttpClients.createDefault();
+        int sum = grades.stream().mapToInt(x -> x).sum();
+        HttpGet request = new HttpGet("http://localhost:5352/educ?sum=" + sum);
+        CloseableHttpResponse httpResponse = httpClient.execute(request);
+        HttpEntity entity = httpResponse.getEntity();
+        return Integer.parseInt(EntityUtils.toString(entity));
     }
 }
